@@ -158,6 +158,16 @@ Usa códigos de staging privados y elimina únicamente los leads con el prefijo 
 
 Validación local del 10 de noviembre de 2026: recorrido de charla única con diez retos, MariaDB 11.4 aislada y descartable, 300 VUs, 3.900 solicitudes, 100 % de checks exitosos y 0 errores HTTP. El p95 fue de 4,55 s, por encima del umbral configurado de 3 s; el flujo terminó correctamente, pero esta corrida no alcanza el objetivo de latencia y debe repetirse en condiciones estables y optimizarse antes del evento. La base temporal se eliminó. Esta prueba no certifica la infraestructura de la Universidad, teléfonos físicos, ni el comportamiento de staging/producción.
 
+## Deploy en Render
+
+El repositorio incluye un Blueprint (`render.yaml`) con un solo servicio web gratuito (`santoto-launch-programs`) que compila el cliente y sirve la API y la web desde el mismo origen; así las cookies de sesión siguen siendo de primera parte. El chequeo de salud es `GET /api/health`. Render no ofrece MariaDB/MySQL, así que necesitas una base MariaDB/MySQL externa con TLS y una contraseña de al menos 32 caracteres. Esto no reemplaza la lista de "Antes de producción": úsalo para demos o staging salvo que TI apruebe el proveedor.
+
+1. En Render elige **New > Blueprint** y selecciona este repositorio (y la rama que contiene `render.yaml`).
+2. Completa las variables que pide Render: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `ADMIN_USERS_JSON` (salida de `npm --prefix server run admin:hash`, dentro de un arreglo JSON) y `AUDITORIUM_CHECKIN_CODES` (por ejemplo `{"program-leaders":"<código privado de 16+ caracteres>"}`). `SESSION_SECRET` lo genera Render, y `NODE_ENV`, `COOKIE_SECURE`, `DB_SSL` y `DB_POOL_MAX` ya vienen definidos.
+3. `APP_ORIGIN` es opcional: si no existe se usa la URL pública del servicio. Defínelo solo si usas un dominio propio y vuelve a desplegar.
+
+Los servicios web gratuitos se suspenden tras 15 minutos sin tráfico; la primera solicitud después puede tardar cerca de un minuto.
+
 ## Antes de producción
 
 - Desplegar la base de datos y API dentro de una cuenta/entorno aprobado por TI; exigir TLS, `DB_SSL=true`, validación de certificado y `COOKIE_SECURE=true`.
