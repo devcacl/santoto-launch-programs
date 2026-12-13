@@ -21,6 +21,9 @@ const cookieName = 'santoto_session';
 const adminCookieName = 'santoto_admin_session';
 const isProduction = process.env.NODE_ENV === 'production';
 
+// On Render the service's public URL is the app origin unless APP_ORIGIN is set explicitly.
+if (!process.env.APP_ORIGIN && process.env.RENDER_EXTERNAL_URL) process.env.APP_ORIGIN = process.env.RENDER_EXTERNAL_URL;
+
 if (isProduction) {
   const required = ['APP_ORIGIN', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'SESSION_SECRET', 'ADMIN_USERS_JSON'];
   const missing = required.filter((name) => !process.env[name] || process.env[name].length < (['SESSION_SECRET', 'DB_PASSWORD'].includes(name) ? 32 : 1));
