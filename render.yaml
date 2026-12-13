@@ -1,0 +1,47 @@
+# Render Blueprint: en el dashboard de Render elige New > Blueprint y selecciona este repositorio.
+# Un solo servicio web sirve la API y el build de React desde el mismo origen
+# (las cookies de sesión son SameSite y no funcionarían con el frontend en otro dominio).
+# Render no ofrece MariaDB/MySQL: la base de datos debe ser externa, con TLS.
+services:
+  - type: web
+    name: santoto-launch-programs
+    runtime: node
+    plan: free
+    # --include=dev: Vite es devDependency y NODE_ENV=production lo omitiría en el build.
+    buildCommand: npm --prefix client ci --include=dev && npm --prefix client run build && npm --prefix server ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_SSL
+        value: "true"
+      # Los planes gratuitos de MySQL suelen limitar las conexiones; el código usa 50 por defecto.
+      - key: DB_POOL_MAX
+        value: "10"
+      # Render genera un valor aleatorio largo.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Base de datos MariaDB/MySQL externa (la contraseña debe tener al menos 32 caracteres).
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Arreglo JSON con cuentas {email, role, passwordHash}; genera cada registro con
+      # `npm --prefix server run admin:hash`.
+      - key: ADMIN_USERS_JSON
+        sync: false
+      # JSON {"program-leaders": "<código privado de al menos 16 caracteres>"}.
+      - key: AUDITORIUM_CHECKIN_CODES
+        sync: false
+      # APP_ORIGIN es opcional: si no se define se usa la URL pública del servicio en Render.

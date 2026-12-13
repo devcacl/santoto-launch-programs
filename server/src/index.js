@@ -5,6 +5,8 @@ import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { pool, query, initializeDatabase } from './db.js';
@@ -18,6 +20,9 @@ const port = Number(process.env.PORT || 3001);
 const cookieName = 'santoto_session';
 const adminCookieName = 'santoto_admin_session';
 const isProduction = process.env.NODE_ENV === 'production';
+
+// On Render the service's public URL is the app origin unless APP_ORIGIN is set explicitly.
+if (!process.env.APP_ORIGIN && process.env.RENDER_EXTERNAL_URL) process.env.APP_ORIGIN = process.env.RENDER_EXTERNAL_URL;
 
 if (isProduction) {
   const required = ['APP_ORIGIN', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'SESSION_SECRET', 'ADMIN_USERS_JSON'];
@@ -279,6 +284,14 @@ app.get('/api/admin/leads.csv', requireAdmin(['admin', 'admissions']), async (_r
     res.send('\uFEFF' + [columns.join(','), ...rows.map((row) => columns.map((key) => quote(row[key])).join(','))].join('\n'));
   } catch (error) { next(error); }
 });
+
+// Serve the built client (client/dist) from the same origin when it exists, so the
+// session cookies stay first-party. In local development Vite serves the client instead.
+const clientDist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist, { index: false }));
+  app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => res.sendFile('index.html', { root: clientDist }));
+}
 
 app.use((error, _req, res, _next) => {
   console.error('API error:', error.message);
